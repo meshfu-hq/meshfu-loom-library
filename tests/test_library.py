@@ -71,5 +71,7 @@ def test_library_over_reticulum(net, tmp_path):
     assert ">Fire" in art and "part 1 of" in art and "Next part (2 of" in art
     two = fetch("/page/a.mu", {"var_z": z["id"], "var_p": "Fire", "var_s": "1"})["text"]
     assert "part 2 of" in two and "Previous part" in two
+    for t in (art, two):                                    # one long paragraph, cut into parts of about the size set
+        assert len(t.encode()) < 4 * 1024 + 600
     gone = fetch("/page/a.mu", {"var_z": z["id"], "var_p": "Nowhere"})["text"]
     assert ">Not found" in gone

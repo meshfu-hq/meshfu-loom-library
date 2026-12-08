@@ -286,7 +286,18 @@ class Library:
         body = conv.result()
         size = int(self.cfg["part_kb"]) * 1024
         parts, cur = [], []
-        for line in body.split("\n"):                       # cut on lines, a part at a time, so a slow link gets some soon
+        lines = []
+        for line in body.split("\n"):                       # a long paragraph is cut between words, so no part is too big
+            while len(line.encode()) > size // 2:
+                cut = line.rfind(" ", 0, size // 2)
+                cut = cut if cut > 0 else size // 2
+                if line[:cut].count("`[") != line[:cut].count("]") or line[:cut].endswith("\\"):
+                    cut = line.find(" ", line.find("]", cut) + 1) if "]" in line[cut:] else cut
+                    cut = cut if cut > 0 else len(line)
+                lines.append(line[:cut])
+                line = line[cut:].lstrip()
+            lines.append(line)
+        for line in lines:                                  # cut on lines, a part at a time, so a slow link gets some soon
             cur.append(line)
             if sum(len(x.encode()) + 1 for x in cur) >= size:
                 parts.append("\n".join(cur))
