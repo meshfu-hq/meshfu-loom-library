@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library</title>
+<style>
+  :root { --line:#d9dde3; --soft:#5b6472; --bg:#fff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --line:#333a44; --soft:#9aa4b2; --bg:#16191e; } }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: .2em; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin:0 0 1em; background:var(--bg); }
+  .soft { color:var(--soft); } .small { font-size:.85em; } .err { color:#c0392b; }
+  .row { display:flex; gap:.5em; align-items:center; flex-wrap:wrap; margin:.3em 0; } .grow { flex:1; }
+  input { font:inherit; padding:.3em .45em; border:1px solid var(--line); border-radius:6px; }
+  button { font:inherit; padding:.3em .8em; border:1px solid var(--line); border-radius:6px; background:none; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; font-size:.9em; } td, th { text-align:left; padding:.25em .4em; border-bottom:1px solid var(--line); }
+  pre { background:#1d2021; color:#ddd; padding:.6em; border-radius:6px; max-height:50vh; overflow:auto; white-space:pre-wrap; font-size:.85em; }
+</style>
+</head>
+<body>
+<div class="card"><div class="row"><b class="grow">Archives served</b><span id="addr" class="small soft"></span></div>
+  <p class="small soft">Nomad Network, MeshChat and Loom users open them from this library's own address. Put .zim files (from the Kiwix library, for example) in the folder below, then Look again.</p>
+  <div id="list"></div>
+  <div class="row"><button id="rescan">Look again</button><button id="prev">Show the start page as readers see it</button></div>
+  <pre id="preview" hidden></pre>
+</div>
+<div class="card"><b>Settings</b>
+  <div class="row"><label>Name <input id="name" maxlength="40"></label><label>Announce every <input id="ann" type="number" min="0" max="1440" style="width:5em"> minutes</label><label>Part size <input id="part" type="number" min="2" max="64" style="width:4em"> KB</label></div>
+  <div class="row"><label class="grow">Folder on the server <input id="folder" style="width:100%"></label></div>
+  <div class="row"><button id="save">Save</button><button id="announce">Announce now</button><span id="msg" class="small soft"></span></div>
+  <p class="small soft">Served so far: <span id="counts"></span>. Smaller parts reach readers sooner on a slow radio link.</p>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const size = (n) => n < 1048576 ? (n / 1024).toFixed(0) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(0) + " MB" : (n / 1073741824).toFixed(1) + " GB";
+const BASE = "../plugins/library/";
+async function api(method, path, body) {
+  const t = localStorage.getItem("loom-token") || "";
+  const r = await fetch(BASE + path, { method, headers: Object.assign({ "Content-Type": "application/json" }, t ? { Authorization: "Bearer " + t } : {}), body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+function draw(s) {
+  $("addr").textContent = "address " + s.address;
+  $("list").innerHTML = s.archives.length ? `<table><tr><th>Archive</th><th>Articles</th><th>Size</th><th>Search</th></tr>${s.archives.map((z) => z.error
+    ? `<tr><td>${esc(z.file)}</td><td colspan="3" class="err">${esc(z.error)}</td></tr>`
+    : `<tr><td><b>${esc(z.title)}</b><div class="small soft">${esc(z.file)} ${z.language ? "· " + esc(z.language) : ""}</div></td><td>${z.articles.toLocaleString()}</td><td>${size(z.size)}</td><td>${z.fulltext ? "titles and full text" : "titles"}</td></tr>`).join("")}</table>`
+    : '<p class="small soft">No .zim files in the folder yet.</p>';
+  $("name").value = s.settings.name; $("ann").value = s.settings.announce_every_min; $("part").value = s.settings.part_kb; $("folder").value = s.settings.folder;
+  $("counts").textContent = `${s.counts.pages} pages, ${s.counts.searches} searches`;
+}
+$("rescan").onclick = async () => draw(await api("POST", "rescan"));
+$("prev").onclick = async () => { const p = $("preview"); p.hidden = !p.hidden; if (!p.hidden) p.textContent = (await api("GET", "preview")).micron; };
+$("save").onclick = async () => { try { draw(await api("PUT", "settings", { name: $("name").value, announce_every_min: +$("ann").value, part_kb: +$("part").value, folder: $("folder").value })); $("msg").textContent = "Saved."; } catch (e) { $("msg").textContent = e.message; } };
+$("announce").onclick = () => api("POST", "announce").then(() => { $("msg").textContent = "Announced."; });
+api("GET", "status").then(draw).catch((e) => { document.body.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+</script>
+</body>
+</html>
