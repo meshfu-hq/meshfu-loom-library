@@ -297,11 +297,14 @@ class Library:
                 lines.append(line[:cut])
                 line = line[cut:].lstrip()
             lines.append(line)
+        used = 0
         for line in lines:                                  # cut on lines, a part at a time, so a slow link gets some soon
-            cur.append(line)
-            if sum(len(x.encode()) + 1 for x in cur) >= size:
+            n = len(line.encode()) + 1
+            if cur and used + n > size:                     # this line would make the part too big: it starts the next
                 parts.append("\n".join(cur))
-                cur = []
+                cur, used = [], 0
+            cur.append(line)
+            used += n
         if cur:
             parts.append("\n".join(cur))
         part = max(0, min(int(part), len(parts) - 1)) if parts else 0
