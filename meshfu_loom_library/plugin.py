@@ -11,7 +11,7 @@ Pages:
 SPDX-License-Identifier: GPL-3.0-or-later (libzim is GPL-3.0)."""
 import hashlib, html, html.parser, json, os, posixpath, re, threading, time, urllib.parse
 
-PLUGIN = {"id": "library", "title": "Library",
+PLUGIN = {"requires": ["files:read", "network:raw"], "id": "library", "title": "Library",
           "description": "Serve ZIM archives (Wikipedia and the like) as pages anyone on the mesh can read.", "panel": "library.html"}
 DEFAULTS = {"name": "Library", "folder": "", "announce_every_min": 360, "part_kb": 6}
 PAGES = ("/page/index.mu", "/page/search.mu", "/page/a.mu", "/page/random.mu")
