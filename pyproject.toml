@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "meshfu-loom-library"
-version = "0.1.0"
+version = "0.98.0"
 description = "A MeshFu Loom plugin that serves ZIM archives (Wikipedia and the like) as Nomad Network pages over Reticulum."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.10"
-dependencies = ["meshfu-loom>=0.5", "libzim>=3.4"]
+dependencies = ["meshfu-loom>=0.98", "libzim>=3.4"]
 
 [project.entry-points."meshfu_loom.plugins"]
 library = "meshfu_loom_library.plugin"
